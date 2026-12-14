@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>イロメモ｜レシピが届いています</title>
+<style>
+  body { font-family: -apple-system, "Hiragino Sans", sans-serif; background: #F5F7FB; color: #333; margin: 0; }
+  .card { max-width: 420px; margin: 48px auto; background: #fff; border: 1px solid #DEE4ED; border-radius: 16px; padding: 28px 24px; text-align: center; }
+  h1 { font-size: 22px; margin: 0 0 8px; color: #6860A0; }
+  p { margin: 8px 0; line-height: 1.6; }
+  .open { display: block; margin: 24px 0 12px; padding: 14px; border-radius: 12px; background: #8878B8; color: #fff; font-weight: bold; text-decoration: none; font-size: 17px; }
+  .store { font-size: 14px; color: #5888AA; }
+  .note { font-size: 12px; color: #888; margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>イロメモ</h1>
+  <p id="msg">レシピが届いています</p>
+  <a class="open" id="open" href="iromemo://import">イロメモで開く</a>
+  <p><a class="store" href="https://apps.apple.com/jp/app/id6837717636">まだ入れていない方は App Store へ</a></p>
+  <p class="note">レシピの中身はこのページの中だけで読み、どこにも送りません。</p>
+</div>
+<script>
+  // リンクの # の後ろにレシピが入っている（サーバーには届かない部分）
+  var payload = location.hash.slice(1);
+  if (payload) {
+    document.getElementById('open').href = 'iromemo://import#' + payload;
+    // 件数だけ数えて出す。読めなければ件数を出さない
+    (async function () {
+      try {
+        var b64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        var bytes = Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); });
+        var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+        var json = JSON.parse(await new Response(stream).text());
+        if (json && Array.isArray(json.r) && json.r.length > 0) {
+          document.getElementById('msg').textContent = 'レシピが届いています（' + json.r.length + '件）';
+        }
+      } catch (e) {}
+    })();
+  }
+</script>
+</body>
+</html>
